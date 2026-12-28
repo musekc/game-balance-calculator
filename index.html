@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>游戏数值小工具 · BTK / TTK / EHP 计算器</title>
+<style>
+  :root { --bg:#0f1420; --card:#1a2233; --line:#2b3850; --text:#e8edf6; --sub:#93a3bd; --acc:#5eead4; --acc2:#fbbf24; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); }
+  .wrap { max-width:980px; margin:0 auto; padding:28px 18px 48px; }
+  h1 { font-size:24px; margin:0 0 6px; }
+  .sub { color:var(--sub); font-size:14px; line-height:1.7; margin-bottom:22px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:720px){ .grid{ grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .card h2 { font-size:16px; margin:0 0 14px; }
+  .card h2 .tag { color:var(--acc); }
+  .card.b h2 .tag { color:var(--acc2); }
+  label { display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:14px; color:var(--sub); margin:10px 0; }
+  input { width:130px; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:#0f1420; color:var(--text); font-size:15px; text-align:right; }
+  select { padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:#0f1420; color:var(--text); font-size:14px; }
+  .out { margin-top:16px; border-top:1px dashed var(--line); padding-top:14px; }
+  .row { display:flex; justify-content:space-between; font-size:14px; margin:8px 0; color:var(--sub); }
+  .row b { color:var(--text); font-size:16px; font-variant-numeric:tabular-nums; }
+  .row.hero b { color:var(--acc); font-size:22px; }
+  .card.b .row.hero b { color:var(--acc2); }
+  .verdict { margin-top:16px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; font-size:15px; line-height:1.8; }
+  .foot { color:var(--sub); font-size:13px; line-height:1.8; margin-top:22px; }
+  code { background:#0f1420; padding:1px 6px; border-radius:6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎯 BTK / TTK / EHP 计算器</h1>
+  <p class="sub">给游戏数值策划和独立开发者的小工具：填武器与目标参数，实时算出击杀所需子弹数（BTK）、击杀时间（TTK）和目标等效生命（EHP），还能把两把武器放一起对比。纯前端、零依赖、离线可用，数据不出浏览器。</p>
+
+  <div class="card" style="margin-bottom:16px">
+    <h2>🎯 目标</h2>
+    <label>生命值 HP <input id="hp" type="number" value="100" min="1" step="any"></label>
+    <label>护甲值（减伤 = 护甲 ÷ (护甲 + K)） <input id="armor" type="number" value="50" min="0" step="any"></label>
+    <label>护甲常数 K <input id="k" type="number" value="100" min="1" step="any"></label>
+    <div class="out">
+      <div class="row"><span>护甲减伤</span><b id="dr">—</b></div>
+      <div class="row hero"><span>等效生命 EHP</span><b id="ehp">—</b></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card" id="cardA">
+      <h2><span class="tag">武器 A</span>
+        <select data-preset>
+          <option value="">示例预设…</option>
+          <option value="rifle">步枪（示例）</option>
+          <option value="smg">冲锋枪（示例）</option>
+          <option value="sniper">狙击枪（示例）</option>
+          <option value="shotgun">霰弹枪（示例）</option>
+        </select>
+      </h2>
+      <label>单发伤害 <input data-f="dmg" type="number" value="34" min="0" step="any"></label>
+      <label>射速（发/分钟） <input data-f="rpm" type="number" value="600" min="1" step="any"></label>
+      <label>爆头倍率 <input data-f="hsMul" type="number" value="2" min="1" step="any"></label>
+      <label>爆头率 % <input data-f="hsRate" type="number" value="20" min="0" max="100" step="any"></label>
+      <label>命中率 % <input data-f="hitRate" type="number" value="70" min="1" max="100" step="any"></label>
+      <div class="out"></div>
+    </div>
+
+    <div class="card b" id="cardB">
+      <h2><span class="tag">武器 B</span>
+        <select data-preset>
+          <option value="">示例预设…</option>
+          <option value="rifle">步枪（示例）</option>
+          <option value="smg">冲锋枪（示例）</option>
+          <option value="sniper">狙击枪（示例）</option>
+          <option value="shotgun">霰弹枪（示例）</option>
+        </select>
+      </h2>
+      <label>单发伤害 <input data-f="dmg" type="number" value="22" min="0" step="any"></label>
+      <label>射速（发/分钟） <input data-f="rpm" type="number" value="900" min="1" step="any"></label>
+      <label>爆头倍率 <input data-f="hsMul" type="number" value="1.8" min="1" step="any"></label>
+      <label>爆头率 % <input data-f="hsRate" type="number" value="15" min="0" max="100" step="any"></label>
+      <label>命中率 % <input data-f="hitRate" type="number" value="65" min="1" max="100" step="any"></label>
+      <div class="out"></div>
+    </div>
+  </div>
+
+  <div class="verdict" id="verdict"></div>
+
+  <p class="foot">
+    口径说明：TTK 按「第一发在 t=0 命中」计算，TTK = (BTK − 1) × 射击间隔；期望 TTK 把命中率与爆头率折算成期望单发伤害后再算 BTK，适合横向对比，不代表实战分布。预设为教学示例数值，不是任何一款游戏的真实数据。<br>
+    公式：<code>减伤 = 护甲/(护甲+K)</code> · <code>EHP = HP/(1−减伤)</code> · <code>BTK = ⌈HP / 单发实际伤害⌉</code>
+  </p>
+</div>
+
+<script>
+"use strict";
+const PRESETS = {
+  rifle:   { dmg: 34,  rpm: 600,  hsMul: 2,   hsRate: 20, hitRate: 70 },
+  smg:     { dmg: 22,  rpm: 900,  hsMul: 1.8, hsRate: 15, hitRate: 65 },
+  sniper:  { dmg: 110, rpm: 45,   hsMul: 2.5, hsRate: 30, hitRate: 55 },
+  shotgun: { dmg: 96,  rpm: 70,   hsMul: 1.5, hsRate: 10, hitRate: 60 }
+};
+
+function calcWeapon(w, hp, dr) {
+  const interval = 60 / w.rpm;                       // 秒/发
+  const bodyDmg = w.dmg * (1 - dr);                  // 打身体实际伤害
+  const headDmg = w.dmg * w.hsMul * (1 - dr);        // 爆头实际伤害
+  const expDmg = (bodyDmg * (1 - w.hsRate / 100) + headDmg * (w.hsRate / 100)) * (w.hitRate / 100);
+  const btk = bodyDmg > 0 ? Math.ceil(hp / bodyDmg) : Infinity;
+  const ttk = btk === Infinity ? Infinity : (btk - 1) * interval;
+  const expBtk = expDmg > 0 ? Math.ceil(hp / expDmg) : Infinity;
+  const expTtk = expBtk === Infinity ? Infinity : (expBtk - 1) * interval;
+  const dps = bodyDmg * w.rpm / 60;
+  return { interval, bodyDmg, headDmg, btk, ttk, expBtk, expTtk, dps };
+}
+
+function fmt(n, digits) {
+  if (!isFinite(n)) return "∞";
+  return n.toFixed(digits === undefined ? 2 : digits);
+}
+
+function readWeapon(card) {
+  const w = {};
+  card.querySelectorAll("input[data-f]").forEach(i => { w[i.dataset.f] = parseFloat(i.value) || 0; });
+  return w;
+}
+
+function renderWeapon(card, r) {
+  card.querySelector(".out").innerHTML =
+    '<div class="row"><span>单发实际伤害（身体 / 爆头）</span><b>' + fmt(r.bodyDmg, 1) + " / " + fmt(r.headDmg, 1) + "</b></div>" +
+    '<div class="row"><span>BTK 击杀子弹数</span><b>' + (isFinite(r.btk) ? r.btk + " 发" : "打不死") + "</b></div>" +
+    '<div class="row hero"><span>TTK 击杀时间</span><b>' + fmt(r.ttk, 3) + " s</b></div>" +
+    '<div class="row"><span>期望 TTK（含命中/爆头率）</span><b>' + fmt(r.expTtk, 3) + " s</b></div>" +
+    '<div class="row"><span>持续 DPS（身体）</span><b>' + fmt(r.dps, 1) + "</b></div>";
+}
+
+function update() {
+  const hp = parseFloat(document.getElementById("hp").value) || 0;
+  const armor = parseFloat(document.getElementById("armor").value) || 0;
+  const k = parseFloat(document.getElementById("k").value) || 1;
+  const dr = armor / (armor + k);
+  document.getElementById("dr").textContent = fmt(dr * 100, 1) + "%";
+  document.getElementById("ehp").textContent = fmt(hp / (1 - dr), 1);
+
+  const cardA = document.getElementById("cardA");
+  const cardB = document.getElementById("cardB");
+  const a = calcWeapon(readWeapon(cardA), hp, dr);
+  const b = calcWeapon(readWeapon(cardB), hp, dr);
+  renderWeapon(cardA, a);
+  renderWeapon(cardB, b);
+
+  let text;
+  if (!isFinite(a.ttk) && !isFinite(b.ttk)) text = "两把武器都打不死这个目标，先看看伤害是不是填错了。";
+  else if (Math.abs(a.ttk - b.ttk) < 0.001) text = "⚖️ 两把武器 TTK 几乎一样（" + fmt(a.ttk, 3) + "s），这时手感、后座和容错比纸面数值更重要。";
+  else {
+    const win = a.ttk < b.ttk ? "武器 A" : "武器 B";
+    const fast = Math.min(a.ttk, b.ttk), slow = Math.max(a.ttk, b.ttk);
+    text = "🏆 纸面 TTK 胜者是 <b>" + win + "</b>：" + fmt(fast, 3) + "s vs " + fmt(slow, 3) +
+      "s，快了 " + fmt(slow - fast, 3) + "s。注意 BTK 是阶梯函数——伤害差 1 点可能就多一发子弹，调数值时盯着 BTK 的临界点看。";
+  }
+  document.getElementById("verdict").innerHTML = text;
+}
+
+document.querySelectorAll("input").forEach(i => i.addEventListener("input", update));
+document.querySelectorAll("select[data-preset]").forEach(sel => {
+  sel.addEventListener("change", () => {
+    const p = PRESETS[sel.value];
+    if (!p) return;
+    const card = sel.closest(".card");
+    Object.keys(p).forEach(f => { card.querySelector('input[data-f="' + f + '"]').value = p[f]; });
+    update();
+  });
+});
+update();
+</script>
+</body>
+</html>
